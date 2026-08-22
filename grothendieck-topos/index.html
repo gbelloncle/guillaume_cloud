@@ -1,0 +1,1401 @@
+<title>Sheaf Glass</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link
+  href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,340..900&family=Source+Serif+4:opsz,wght@8..60,400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap"
+  rel="stylesheet"
+/>
+
+<style>
+  /* ---------- tokens (single deliberate dark theme — a window needs darkness behind it) ---------- */
+  :root {
+    --stone-950: #0d0e13;
+    --stone-900: #15161d;
+    --stone-850: #1b1c25;
+    --lead: #34363f;
+    --lead-bright: #565a68;
+    --parchment: #ece7da;
+    --parchment-dim: #a9a394;
+    --parchment-faint: #726d61;
+    --sapphire: #6f97ea;
+    --sapphire-deep: #3b5fb5;
+    --garnet: #e15c76;
+    --garnet-deep: #a3283f;
+    --emerald: #55c294;
+    --emerald-deep: #237151;
+    --amber: #e6b558;
+    --amber-deep: #a67824;
+    --shadow: 0 30px 80px -30px rgba(0, 0, 0, 0.7);
+    --font-display: "Fraunces", ui-serif, Georgia, "Times New Roman", serif;
+    --font-body: "Source Serif 4", Georgia, "Times New Roman", serif;
+    --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    * { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
+  }
+
+  body {
+    margin: 0;
+    background: var(--stone-950);
+    color: var(--parchment);
+    font-family: var(--font-body);
+    font-size: 17px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  ::selection { background: var(--amber-deep); color: var(--stone-950); }
+
+  a { color: var(--sapphire); }
+
+  :focus-visible {
+    outline: 2px solid var(--amber);
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+
+  h1, h2, h3 {
+    font-family: var(--font-display);
+    font-weight: 620;
+    text-wrap: balance;
+    margin: 0;
+    color: var(--parchment);
+  }
+
+  p { margin: 0 0 1em; max-width: 62ch; }
+  p:last-child { margin-bottom: 0; }
+
+  .mono {
+    font-family: var(--font-mono);
+    letter-spacing: 0.01em;
+  }
+
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--pane-accent, var(--amber));
+    display: flex;
+    align-items: center;
+    gap: 0.6em;
+    margin-bottom: 0.9em;
+  }
+  .eyebrow::before {
+    content: "";
+    width: 22px;
+    height: 1px;
+    background: var(--pane-accent, var(--amber));
+    opacity: 0.7;
+  }
+
+  .chip {
+    font-family: var(--font-mono);
+    font-size: 13.5px;
+    background: var(--stone-850);
+    border: 1px solid var(--lead);
+    color: var(--parchment-dim);
+    padding: 0.15em 0.6em;
+    border-radius: 4px;
+    display: inline-block;
+  }
+
+  /* ---------- progress rail ---------- */
+  .rail {
+    position: fixed;
+    left: 26px;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 50;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    align-items: center;
+  }
+  .rail__dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: none;
+    border: 1.5px solid var(--lead-bright);
+    padding: 0;
+    cursor: pointer;
+    position: relative;
+    transition: border-color 0.25s, background 0.25s, transform 0.25s;
+  }
+  .rail__dot:hover { transform: scale(1.25); }
+  .rail__dot.is-active {
+    background: var(--amber);
+    border-color: var(--amber);
+    box-shadow: 0 0 0 3px rgba(230, 181, 88, 0.18);
+  }
+  .rail__label {
+    position: absolute;
+    left: 20px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+    color: var(--parchment-dim);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+  }
+  .rail__dot:hover .rail__label,
+  .rail__dot:focus-visible .rail__label { opacity: 1; }
+  @media (max-width: 980px) {
+    .rail { display: none; }
+    .topbar {
+      position: fixed; top: 0; left: 0; right: 0; height: 3px;
+      background: var(--stone-850); z-index: 60;
+    }
+    .topbar__fill {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, var(--sapphire), var(--amber));
+      transition: width 0.1s linear;
+    }
+  }
+  @media (min-width: 981px) { .topbar { display: none; } }
+
+  /* ---------- hero ---------- */
+  .hero {
+    position: relative;
+    min-height: 100svh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 40px 24px;
+    overflow: hidden;
+    background:
+      radial-gradient(720px 520px at var(--mx, 50%) var(--my, 38%), rgba(79, 127, 224, 0.16), transparent 65%),
+      var(--stone-950);
+  }
+  .hero__rosette { width: min(78vw, 560px); height: min(78vw, 560px); margin-bottom: 8px; }
+  .hero__eyebrow {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--parchment-dim);
+    margin-bottom: 18px;
+  }
+  .hero h1 {
+    font-size: clamp(2.6rem, 7vw, 5rem);
+    line-height: 1.02;
+    margin-bottom: 0.4em;
+  }
+  .hero h1 em {
+    font-style: italic;
+    color: var(--amber);
+  }
+  .hero__lede {
+    max-width: 46ch;
+    color: var(--parchment-dim);
+    font-size: 1.13rem;
+  }
+  .hero__scroll {
+    margin-top: 46px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.12em;
+    color: var(--parchment-faint);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+  .hero__scroll span {
+    width: 1px; height: 34px;
+    background: linear-gradient(var(--parchment-faint), transparent);
+    animation: dropline 2.2s ease-in-out infinite;
+  }
+  @keyframes dropline {
+    0% { transform: scaleY(0); transform-origin: top; opacity: 0.2; }
+    45% { transform: scaleY(1); transform-origin: top; opacity: 1; }
+    55% { transform: scaleY(1); transform-origin: bottom; opacity: 1; }
+    100% { transform: scaleY(0); transform-origin: bottom; opacity: 0.2; }
+  }
+
+  /* ---------- nave / panes ---------- */
+  .nave {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 0 24px 40px;
+  }
+
+  .pane {
+    --pane-accent: var(--sapphire);
+    position: relative;
+    background: linear-gradient(180deg, var(--stone-900), var(--stone-850));
+    border: 1px solid var(--lead);
+    border-radius: 26px 26px 8px 8px;
+    padding: clamp(28px, 5vw, 56px);
+    margin-top: 64px;
+    box-shadow: var(--shadow);
+  }
+  .pane::before {
+    /* leaded cames along the top, like a lancet window */
+    content: "";
+    position: absolute;
+    top: -1px; left: 18px; right: 18px; height: 3px;
+    background: linear-gradient(90deg, transparent, var(--pane-accent), transparent);
+    opacity: 0.55;
+    border-radius: 2px;
+  }
+  .pane__numeral {
+    position: absolute;
+    top: 26px; right: 30px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--parchment-faint);
+    letter-spacing: 0.08em;
+  }
+  .pane h2 { font-size: clamp(1.6rem, 3.4vw, 2.15rem); margin-bottom: 0.5em; }
+  .pane__lede { color: var(--parchment-dim); font-size: 1.05rem; margin-bottom: 1.6em; }
+
+  .stage {
+    background: var(--stone-950);
+    border: 1px solid var(--lead);
+    border-radius: 14px;
+    padding: clamp(16px, 3vw, 30px);
+    margin: 1.6em 0;
+  }
+  .stage__row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    margin-bottom: 14px;
+  }
+  .stage svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .stage__caption {
+    font-size: 14.5px;
+    color: var(--parchment-dim);
+    margin-top: 12px;
+    min-height: 1.4em;
+  }
+  .stage__caption strong { color: var(--parchment); font-weight: 600; }
+  .stage__caption.ok { color: var(--emerald); }
+  .stage__caption.ok strong { color: var(--emerald); }
+  .stage__caption.bad { color: var(--garnet); }
+  .stage__caption.bad strong { color: var(--garnet); }
+
+  .btn {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    letter-spacing: 0.02em;
+    background: var(--stone-850);
+    color: var(--parchment);
+    border: 1px solid var(--lead-bright);
+    padding: 8px 14px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s, color 0.2s;
+  }
+  .btn:hover { border-color: var(--pane-accent); color: var(--pane-accent); }
+  .btn.is-active {
+    background: var(--pane-accent);
+    border-color: var(--pane-accent);
+    color: var(--stone-950);
+    font-weight: 700;
+  }
+  .btn--ghost { background: none; }
+
+  label.slidelabel {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    color: var(--parchment-dim);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  input[type="range"] {
+    accent-color: var(--pane-accent);
+    width: 130px;
+  }
+
+  details {
+    margin-top: 1.6em;
+    border-top: 1px dashed var(--lead);
+    padding-top: 1em;
+  }
+  summary {
+    cursor: pointer;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    letter-spacing: 0.03em;
+    color: var(--parchment-dim);
+    text-transform: uppercase;
+  }
+  summary:hover { color: var(--pane-accent); }
+  details[open] summary { color: var(--pane-accent); margin-bottom: 0.8em; }
+  details .fine-print { font-size: 15px; color: var(--parchment-dim); }
+  details .fine-print li { margin-bottom: 0.6em; }
+  details .fine-print strong { color: var(--parchment); }
+
+  /* ---------- gallery ---------- */
+  .gallery {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 16px;
+  }
+  .card {
+    background: var(--stone-950);
+    border: 1px solid var(--lead);
+    border-radius: 12px;
+    padding: 20px;
+  }
+  .card__glyph { width: 40px; height: 40px; margin-bottom: 12px; }
+  .card h3 { font-size: 1.02rem; margin-bottom: 0.4em; }
+  .card p { font-size: 14.5px; color: var(--parchment-dim); }
+  .card .mono.tag {
+    display: inline-block;
+    font-size: 12px;
+    color: var(--card-accent, var(--amber));
+    margin-bottom: 10px;
+  }
+
+  /* ---------- outro ---------- */
+  .outro {
+    max-width: 700px;
+    margin: 88px auto 0;
+    padding: 0 24px 90px;
+    text-align: center;
+  }
+  .outro h2 { font-size: clamp(1.7rem, 3.6vw, 2.3rem); margin-bottom: 0.6em; }
+  .outro p { margin: 0 auto 1em; color: var(--parchment-dim); }
+  .outro__reading {
+    margin-top: 30px;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--parchment-faint);
+    line-height: 2;
+  }
+
+  .draw-hint {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--parchment-faint);
+    letter-spacing: 0.02em;
+  }
+</style>
+
+<div class="topbar"><div class="topbar__fill" id="topbarFill"></div></div>
+
+<nav class="rail" id="rail" aria-label="Sections"></nav>
+
+<header class="hero" id="pane-hero">
+  <div class="hero__eyebrow">a small, glowing introduction to</div>
+  <svg class="hero__rosette" id="rosette" viewBox="0 0 400 400" role="img" aria-label="A rosette of stained glass panes"></svg>
+  <h1>Grothendieck <em>Topoi</em></h1>
+  <p class="hero__lede">
+    Every sheaf is a window built out of smaller windows: local glimpses of the world,
+    leaded together wherever they overlap, glowing as one picture once they agree.
+    Scroll down and build a few panes yourself.
+  </p>
+  <div class="hero__scroll"><span></span>scroll</div>
+</header>
+
+<main class="nave">
+
+  <!-- LEVEL 0 -->
+  <section class="pane" id="pane-0" style="--pane-accent: var(--sapphire)">
+    <div class="pane__numeral mono">PANE I</div>
+    <div class="eyebrow">the raw material</div>
+    <h2>A category is just dots and arrows</h2>
+    <p class="pane__lede">
+      Before glass, we need a frame. A <strong>category</strong> <span class="chip">C</span> is nothing
+      more than a collection of objects and arrows between them, where arrows compose:
+      an arrow <span class="chip">A → B</span> followed by <span class="chip">B → C</span>
+      gives an arrow <span class="chip">A → C</span>, and every object has a do-nothing
+      identity arrow. Here is the smallest interesting one — the poset of subsets of
+      <span class="chip">{a, b}</span>, ordered by inclusion.
+    </p>
+
+    <div class="stage">
+      <div class="stage__row">
+        <button class="btn" id="l0-flip">flip to Cᵒᵖ</button>
+        <button class="btn btn--ghost" id="l0-reset">clear selection</button>
+        <span class="draw-hint">click two arrows that share an object to compose them</span>
+      </div>
+      <svg viewBox="0 0 640 260" id="l0-svg" role="img" aria-label="Poset category diagram"></svg>
+      <div class="stage__caption" id="l0-caption">Currently viewing <strong class="mono" id="l0-catlabel">C</strong> — arrows point from smaller subsets to larger ones.</div>
+    </div>
+
+    <details>
+      <summary>the fine print</summary>
+      <div class="fine-print">
+        <p>
+          A <strong>presheaf</strong> in the next pane will be a functor out of
+          <span class="chip">Cᵒᵖ</span> — the same category with every arrow turned around.
+          That's why the flip button exists: hold onto the feeling of the arrows reversing,
+          because that's the entire trick behind "presheaf."
+        </p>
+      </div>
+    </details>
+  </section>
+
+  <!-- LEVEL 1 -->
+  <section class="pane" id="pane-1" style="--pane-accent: var(--sapphire)">
+    <div class="pane__numeral mono">PANE II</div>
+    <div class="eyebrow">data, indexed backwards</div>
+    <h2>A presheaf assigns data to every piece</h2>
+    <p class="pane__lede">
+      Let <span class="chip">C</span> be the open sub-intervals of a rod, ordered by
+      inclusion. A <strong>presheaf</strong> <span class="chip">F : Cᵒᵖ → Set</span> hands
+      every interval a set of possible readings — say, every continuous function you could
+      measure along it — and every inclusion <span class="chip">U ⊆ V</span> gives a
+      <strong>restriction map</strong> <span class="chip">F(V) → F(U)</span>: forget the
+      part of the reading outside <span class="chip">U</span>. Draw a reading on the whole
+      rod, then drag the small window to see it restricted.
+    </p>
+
+    <div class="stage">
+      <div class="stage__row">
+        <button class="btn" id="l1-clear">clear drawing</button>
+        <span class="draw-hint">draw with your pointer over the rod · drag the amber handles</span>
+      </div>
+      <svg viewBox="0 0 680 220" id="l1-svg" role="img" aria-label="Draw a function and restrict it to a sub-interval"></svg>
+      <div class="stage__caption" id="l1-caption">
+        <span class="chip">F(V)</span> is the whole grey reading. Dragging the window shows
+        <span class="chip">F(U)</span> — the same reading, restricted.
+      </div>
+    </div>
+  </section>
+
+  <!-- LEVEL 2 -->
+  <section class="pane" id="pane-2" style="--pane-accent: var(--emerald)">
+    <div class="pane__numeral mono">PANE III</div>
+    <div class="eyebrow">the condition that makes it a sheaf</div>
+    <h2>Local pieces that must agree — and must glue</h2>
+    <p class="pane__lede">
+      Not every presheaf deserves to be called a <strong>sheaf</strong>. Two more rules are
+      required: <strong>separation</strong> (a reading is determined by its restrictions to
+      a cover) and <strong>gluing</strong> (compatible local readings always assemble into one
+      global reading). Draw a piece on <span class="chip">U</span> and a piece on
+      <span class="chip">V</span> below — they overlap in the middle.
+    </p>
+
+    <div class="stage">
+      <div class="stage__row">
+        <button class="btn" id="l2-clear">clear both</button>
+        <button class="btn btn--ghost" id="l2-match">nudge V to agree with U</button>
+      </div>
+      <svg viewBox="0 0 680 230" id="l2-svg" role="img" aria-label="Draw two overlapping local sections and attempt to glue them"></svg>
+      <div class="stage__caption" id="l2-caption">Draw on both halves — the overlap is the shaded band.</div>
+    </div>
+
+    <p style="margin-top:1.8em">
+      Contrast that with a presheaf that is <em>not</em> a sheaf: readings drawn from
+      "locally constant, but pick one constant per piece." Two disjoint windows never
+      overlap, so agreement is free — but gluing can still fail.
+    </p>
+
+    <div class="stage">
+      <div class="stage__row">
+        <label class="slidelabel">c₁ on U <input type="range" id="l2b-c1" min="-4" max="4" step="1" value="1" /><span id="l2b-c1v" class="mono">1</span></label>
+        <label class="slidelabel">c₂ on V <input type="range" id="l2b-c2" min="-4" max="4" step="1" value="-2" /><span id="l2b-c2v" class="mono">-2</span></label>
+      </div>
+      <svg viewBox="0 0 680 150" id="l2b-svg" role="img" aria-label="Two disjoint constant sections attempting to glue"></svg>
+      <div class="stage__caption" id="l2b-caption"></div>
+    </div>
+
+    <details>
+      <summary>the fine print</summary>
+      <ol class="fine-print">
+        <li><strong>Separation.</strong> If <span class="chip">s, t ∈ F(U)</span> restrict identically to every piece of a cover of <span class="chip">U</span>, then <span class="chip">s = t</span>.</li>
+        <li><strong>Gluing.</strong> Given a compatible family <span class="chip">sᵢ ∈ F(Uᵢ)</span> — one that agrees on every overlap <span class="chip">Uᵢ ∩ Uⱼ</span> — there exists <span class="chip">s ∈ F(⋃Uᵢ)</span> restricting to each <span class="chip">sᵢ</span>.</li>
+      </ol>
+      <p class="fine-print">"All continuous functions" satisfies both. "Pick one constant per piece" satisfies separation vacuously on disjoint pieces, but breaks gluing the moment the constants differ — there is no single constant restricting to two different ones.</p>
+    </details>
+  </section>
+
+  <!-- LEVEL 3 -->
+  <section class="pane" id="pane-3" style="--pane-accent: var(--amber)">
+    <div class="pane__numeral mono">PANE IV</div>
+    <div class="eyebrow">generalizing "open cover"</div>
+    <h2>Sites: covers for categories with no geometry at all</h2>
+    <p class="pane__lede">
+      Most categories aren't made of open sets, so there's nothing to "cover" — until a
+      <strong>Grothendieck topology</strong> <span class="chip">J</span> declares, for every
+      object, which families of arrows into it count as covering. Such a declared family,
+      closed under precomposition, is a <strong>sieve</strong>. Below, arrows
+      <span class="chip">f, g, h, k</span> point into <span class="chip">X</span>; click them
+      to build a sieve. (Arrow <span class="chip">m</span> factors through <span class="chip">f</span>,
+      so including <span class="chip">f</span> automatically pulls <span class="chip">f∘m</span> in too.)
+    </p>
+
+    <div class="stage">
+      <div class="stage__row">
+        <button class="btn btn--ghost" id="l3-reset">clear sieve</button>
+        <span class="draw-hint">this topology declares {f, g} and {h, k} as generating covers</span>
+      </div>
+      <svg viewBox="0 0 640 260" id="l3-svg" role="img" aria-label="Build a covering sieve on X"></svg>
+      <div class="stage__caption" id="l3-caption">No arrows selected yet.</div>
+    </div>
+
+    <details>
+      <summary>the fine print</summary>
+      <ol class="fine-print">
+        <li><strong>Maximality.</strong> The sieve of <em>every</em> arrow into <span class="chip">U</span> always covers <span class="chip">U</span>.</li>
+        <li><strong>Stability.</strong> If <span class="chip">S</span> covers <span class="chip">U</span>, then for any <span class="chip">h : V → U</span>, the pulled-back sieve <span class="chip">h*S</span> covers <span class="chip">V</span>.</li>
+        <li><strong>Transitivity.</strong> If <span class="chip">S</span> covers <span class="chip">U</span>, and a sieve <span class="chip">R</span> on <span class="chip">U</span> covers <span class="chip">V</span> after pulling back along every <span class="chip">f ∈ S</span>, then <span class="chip">R</span> covers <span class="chip">U</span> outright.</li>
+      </ol>
+      <p class="fine-print">A category equipped with a Grothendieck topology is called a <strong>site</strong>. Open covers on a topological space are the founding example — but the axioms above never mention points or opens, which is exactly what lets the idea travel.</p>
+    </details>
+  </section>
+
+  <!-- LEVEL 4 -->
+  <section class="pane" id="pane-4" style="--pane-accent: var(--garnet)">
+    <div class="pane__numeral mono">PANE V</div>
+    <div class="eyebrow">arriving at the topos</div>
+    <h2>Sheaves on a site — and truth that isn't binary</h2>
+    <p class="pane__lede">
+      Swap "open cover" for "covering sieve" in the gluing condition from Pane III, and the
+      sheaf condition makes sense on <em>any</em> site <span class="chip">(C, J)</span>.
+      The category of all such sheaves, <span class="chip">Sh(C, J)</span>, is a
+      <strong>Grothendieck topos</strong>: it has all limits and colimits, function objects,
+      and — most strikingly — its own internal notion of truth, the
+      <strong>subobject classifier</strong> <span class="chip">Ω</span>.
+    </p>
+    <p>
+      In <span class="chip">Set</span>, <span class="chip">Ω = {true, false}</span>. In
+      sheaves on a space, <span class="chip">Ω(U)</span> is the set of <em>open</em> subsets
+      of <span class="chip">U</span> — so "truth" at a point can be true on an open
+      neighbourhood, false on another, and genuinely undecided right at the boundary. Drag
+      the amber edge below and watch the boundary point.
+    </p>
+
+    <div class="stage">
+      <svg viewBox="0 0 680 190" id="l4-svg" role="img" aria-label="Subobject classifier intuition: dragging the boundary of a predicate"></svg>
+      <div class="stage__caption" id="l4-caption"></div>
+    </div>
+    <p style="font-size:14.5px; color:var(--parchment-dim)">
+      This is why the internal logic of a topos is <strong>intuitionistic</strong> by
+      default: the law of excluded middle — "true or false, no third option" — quietly
+      assumes there's no boundary to stand on.
+    </p>
+  </section>
+
+  <!-- LEVEL 5 — GALLERY -->
+  <section class="pane" id="pane-5" style="--pane-accent: var(--amber)">
+    <div class="pane__numeral mono">PANE VI</div>
+    <div class="eyebrow">the same idea, many windows</div>
+    <h2>A small gallery of topoi</h2>
+    <p class="pane__lede">
+      Every choice of site produces a different topos — from the almost trivial to the
+      arithmetically deep. Same gluing rule throughout; only what's allowed to count as
+      "covering" changes.
+    </p>
+
+    <div class="gallery" id="gallery"></div>
+  </section>
+
+</main>
+
+<footer class="outro">
+  <h2>The same picture, all the way up</h2>
+  <p>
+    A point that only covers itself. Opens of a space, glued into continuous data. Arrows
+    into an object, declared to cover by fiat. Every level here is the same lemma —
+    <em>agree locally, and you may glue globally</em> — worn by a different piece of
+    mathematics. A Grothendieck topos is what's left of "space" once you keep only the part
+    of it that logic can see.
+  </p>
+  <div class="outro__reading">
+    further panes to look through —<br />
+    Mac Lane &amp; Moerdijk, <em>Sheaves in Geometry and Logic</em><br />
+    Grothendieck &amp; Verdier, <em>SGA 4</em><br />
+    Caramello, <em>Theories, Sites, Toposes</em>
+  </div>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+  var SVGNS = "http://www.w3.org/2000/svg";
+  function el(tag, attrs, parent) {
+    var e = document.createElementNS(SVGNS, tag);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+
+  /* ================= hero rosette ================= */
+  (function rosette() {
+    var svg = document.getElementById("rosette");
+    if (!svg) return;
+    var cx = 200, cy = 200, rings = [
+      { r0: 30, r1: 100, n: 8, colors: ["var(--sapphire-deep)", "var(--amber-deep)"] },
+      { r0: 104, r1: 175, n: 12, colors: ["var(--garnet-deep)", "var(--sapphire-deep)", "var(--emerald-deep)"] }
+    ];
+    var defs = el("defs", {}, svg);
+    var grad = el("radialGradient", { id: "rosetteGlow", cx: "50%", cy: "50%", r: "60%" }, defs);
+    el("stop", { offset: "0%", "stop-color": "#fff5da", "stop-opacity": "0.55" }, grad);
+    el("stop", { offset: "100%", "stop-color": "#fff5da", "stop-opacity": "0" }, grad);
+
+    rings.forEach(function (ring, ringIdx) {
+      for (var i = 0; i < ring.n; i++) {
+        var a0 = (i / ring.n) * Math.PI * 2;
+        var a1 = ((i + 1) / ring.n) * Math.PI * 2;
+        var x0 = cx + Math.cos(a0) * ring.r0, y0 = cy + Math.sin(a0) * ring.r0;
+        var x1 = cx + Math.cos(a1) * ring.r0, y1 = cy + Math.sin(a1) * ring.r0;
+        var x2 = cx + Math.cos(a1) * ring.r1, y2 = cy + Math.sin(a1) * ring.r1;
+        var x3 = cx + Math.cos(a0) * ring.r1, y3 = cy + Math.sin(a0) * ring.r1;
+        var d = "M " + x0 + " " + y0 + " L " + x1 + " " + y1 + " L " + x2 + " " + y2 + " L " + x3 + " " + y3 + " Z";
+        el("path", {
+          d: d,
+          fill: ring.colors[i % ring.colors.length],
+          "fill-opacity": ringIdx === 0 ? 0.85 : 0.6,
+          stroke: "var(--lead)",
+          "stroke-width": 1.4
+        }, svg);
+      }
+    });
+    el("circle", { cx: cx, cy: cy, r: 176, fill: "url(#rosetteGlow)" }, svg);
+    el("circle", { cx: cx, cy: cy, r: 27, fill: "var(--stone-900)", stroke: "var(--amber)", "stroke-width": 2 }, svg);
+    el("circle", { cx: cx, cy: cy, r: 178, fill: "none", stroke: "var(--lead-bright)", "stroke-width": 2 }, svg);
+
+    var hero = document.getElementById("pane-hero");
+    var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!reduceMotion && hero) {
+      hero.addEventListener("pointermove", function (e) {
+        var r = hero.getBoundingClientRect();
+        hero.style.setProperty("--mx", ((e.clientX - r.left) / r.width * 100) + "%");
+        hero.style.setProperty("--my", ((e.clientY - r.top) / r.height * 100) + "%");
+      });
+    }
+  })();
+
+  /* ================= shared: arrow markers ================= */
+  function makeArrowMarker(svg, id, color) {
+    var defs = svg.querySelector("defs") || el("defs", {}, svg);
+    var m = el("marker", {
+      id: id, viewBox: "0 0 10 10", refX: "8.5", refY: "5",
+      markerWidth: "7", markerHeight: "7", orient: "auto-start-reverse"
+    }, defs);
+    el("path", { d: "M 0 0 L 10 5 L 0 10 z", fill: color }, m);
+    return "url(#" + id + ")";
+  }
+
+  /* ================= PANE I: category diagram ================= */
+  (function level0() {
+    var svg = document.getElementById("l0-svg");
+    if (!svg) return;
+    var defs = el("defs", {}, svg);
+    var arrSap = makeArrowMarker(svg, "arrSap", "#6f97ea");
+    var arrAmb = makeArrowMarker(svg, "arrAmb", "#e6b558");
+    var arrDim = makeArrowMarker(svg, "arrDim", "#565a68");
+
+    var nodes = {
+      empty: { x: 90, y: 130, label: "∅" },
+      a: { x: 300, y: 55, label: "{a}" },
+      b: { x: 300, y: 205, label: "{b}" },
+      ab: { x: 520, y: 130, label: "{a,b}" }
+    };
+    var arrows = [
+      { id: "f1", from: "empty", to: "a" },
+      { id: "f2", from: "empty", to: "b" },
+      { id: "f3", from: "a", to: "ab" },
+      { id: "f4", from: "b", to: "ab" }
+    ];
+
+    var isOp = false;
+    var selected = [];
+    var pathEls = {};
+
+    function pt(nodeKey, dx) {
+      var n = nodes[nodeKey];
+      return { x: n.x + (dx || 0), y: n.y };
+    }
+
+    function drawEdge(a) {
+      var from = nodes[a.from], to = nodes[a.to];
+      var midx = (from.x + to.x) / 2, midy = (from.y + to.y) / 2;
+      var dx = to.x - from.x, dy = to.y - from.y;
+      var len = Math.sqrt(dx * dx + dy * dy);
+      var nx = -dy / len, ny = dx / len;
+      var bend = 10 * nx, bendy = 10 * ny;
+      var pad = 34;
+      var ux = dx / len, uy = dy / len;
+      var sx = from.x + ux * pad, sy = from.y + uy * pad;
+      var ex = to.x - ux * pad, ey = to.y - uy * pad;
+      var cx = midx + bend, cy = midy + bendy;
+      var d = "M " + sx + " " + sy + " Q " + cx + " " + cy + " " + ex + " " + ey;
+      return d;
+    }
+
+    arrows.forEach(function (a) {
+      var g = el("g", { class: "l0-arrow", "data-id": a.id, style: "cursor:pointer" }, svg);
+      var hit = el("path", { d: drawEdge(a), fill: "none", stroke: "transparent", "stroke-width": 22 }, g);
+      var line = el("path", {
+        d: drawEdge(a), fill: "none", stroke: "#565a68", "stroke-width": 2.4,
+        "marker-end": arrDim
+      }, g);
+      pathEls[a.id] = { g: g, line: line, arrow: a };
+      g.addEventListener("click", function () { toggleArrow(a.id); });
+    });
+
+    var compositeLabel = el("text", {
+      x: 310, y: 250, "text-anchor": "middle", fill: "#e6b558",
+      "font-family": "JetBrains Mono, monospace", "font-size": "14"
+    }, svg);
+
+    Object.keys(nodes).forEach(function (key) {
+      var n = nodes[key];
+      el("circle", { cx: n.x, cy: n.y, r: 26, fill: "#1b1c25", stroke: "#565a68", "stroke-width": 1.6 }, svg);
+      el("text", {
+        x: n.x, y: n.y + 5, "text-anchor": "middle", fill: "#ece7da",
+        "font-family": "JetBrains Mono, monospace", "font-size": "14"
+      }, svg).textContent = n.label;
+    });
+
+    function refreshColors() {
+      arrows.forEach(function (a) {
+        var isSel = selected.indexOf(a.id) !== -1;
+        pathEls[a.id].line.setAttribute("stroke", isSel ? "#6f97ea" : "#565a68");
+        pathEls[a.id].line.setAttribute("marker-end", isSel ? arrSap : arrDim);
+        pathEls[a.id].line.setAttribute("stroke-width", isSel ? 3 : 2.4);
+      });
+    }
+
+    var existingComposite = null;
+    function clearComposite() {
+      if (existingComposite) { existingComposite.remove(); existingComposite = null; }
+      compositeLabel.textContent = "";
+    }
+
+    function toggleArrow(id) {
+      var idx = selected.indexOf(id);
+      if (idx !== -1) { selected.splice(idx, 1); }
+      else {
+        if (selected.length >= 2) selected.shift();
+        selected.push(id);
+      }
+      clearComposite();
+      refreshColors();
+      var cap = document.getElementById("l0-caption");
+      if (selected.length < 2) {
+        cap.className = "stage__caption";
+        cap.innerHTML = selected.length === 1
+          ? "Selected <strong class=\"mono\">" + selected[0] + "</strong>. Pick one more arrow to try composing."
+          : "Currently viewing <strong class=\"mono\" id=\"l0-catlabel\">" + (isOp ? "Cᵒᵖ" : "C") + "</strong> — arrows point from smaller subsets to larger ones.";
+        return;
+      }
+      var a1 = pathEls[selected[0]].arrow, a2 = pathEls[selected[1]].arrow;
+      var composable = null;
+      if (a1.to === a2.from) composable = [a1, a2];
+      else if (a2.to === a1.from) composable = [a2, a1];
+      if (composable) {
+        var from = nodes[composable[0].from], to = nodes[composable[1].to];
+        var d = "M " + from.x + " " + from.y + " Q " + ((from.x + to.x) / 2) + " " + (Math.min(from.y, to.y) - 70) + " " + to.x + " " + to.y;
+        existingComposite = el("path", {
+          d: d, fill: "none", stroke: "#e6b558", "stroke-width": 2.2,
+          "stroke-dasharray": "2 6", "marker-end": arrAmb
+        }, svg);
+        cap.className = "stage__caption ok";
+        cap.innerHTML = "<strong>They compose!</strong> " + composable[1].id + " ∘ " + composable[0].id +
+          " : " + nodes[composable[0].from].label + " → " + nodes[composable[1].to].label + " (dashed, amber).";
+      } else {
+        cap.className = "stage__caption bad";
+        cap.innerHTML = "<strong>These don't compose</strong> — the target of one isn't the source of the other.";
+      }
+    }
+
+    document.getElementById("l0-reset").addEventListener("click", function () {
+      selected = []; clearComposite(); refreshColors();
+      var cap = document.getElementById("l0-caption");
+      cap.className = "stage__caption";
+      cap.innerHTML = "Currently viewing <strong class=\"mono\">" + (isOp ? "Cᵒᵖ" : "C") + "</strong> — arrows point from smaller subsets to larger ones.";
+    });
+
+    document.getElementById("l0-flip").addEventListener("click", function () {
+      isOp = !isOp;
+      arrows.forEach(function (a) {
+        var line = pathEls[a.id].line;
+        line.setAttribute("marker-start", isOp ? (selected.indexOf(a.id) !== -1 ? arrSap : arrDim) : "");
+        line.setAttribute("marker-end", isOp ? "" : (selected.indexOf(a.id) !== -1 ? arrSap : arrDim));
+      });
+      this.textContent = isOp ? "flip back to C" : "flip to Cᵒᵖ";
+      var cap = document.getElementById("l0-caption");
+      cap.innerHTML = "Currently viewing <strong class=\"mono\">" + (isOp ? "Cᵒᵖ" : "C") + "</strong> — " +
+        (isOp ? "every arrow above now runs from larger subsets to smaller ones." : "arrows point from smaller subsets to larger ones.");
+    });
+  })();
+
+  /* ================= shared draw-pad helper ================= */
+  function attachDrawPad(opts) {
+    // opts: svg, x0,x1 (px), y0,y1 (px, y0 = top/high value), n samples, hitRect, colorVar, initial fn(t)->[0,1]
+    var n = opts.n || 120;
+    var samples = new Array(n);
+    for (var i = 0; i < n; i++) samples[i] = opts.init ? opts.init(i / (n - 1)) : 0.5;
+
+    function xToIdx(x) {
+      var t = clamp((x - opts.x0) / (opts.x1 - opts.x0), 0, 1);
+      return t * (n - 1);
+    }
+    function idxToX(idx) { return lerp(opts.x0, opts.x1, idx / (n - 1)); }
+    function yToVal(y) { return clamp(1 - (y - opts.y0) / (opts.y1 - opts.y0), 0, 1); }
+    function valToY(v) { return opts.y0 + (1 - v) * (opts.y1 - opts.y0); }
+
+    function pathD() {
+      var d = "M " + idxToX(0) + " " + valToY(samples[0]);
+      for (var i = 1; i < n; i++) d += " L " + idxToX(i) + " " + valToY(samples[i]);
+      return d;
+    }
+
+    var pathEl = el("path", {
+      d: pathD(), fill: "none", stroke: opts.color, "stroke-width": opts.strokeWidth || 3,
+      "stroke-linecap": "round", "stroke-linejoin": "round"
+    }, opts.svg);
+
+    var drawing = false, lastIdx = null;
+    var rect = opts.hitRect;
+
+    function handlePoint(clientX, clientY) {
+      var box = opts.svg.getBoundingClientRect();
+      var scaleX = opts.viewW / box.width, scaleY = opts.viewH / box.height;
+      var x = (clientX - box.left) * scaleX;
+      var y = (clientY - box.top) * scaleY;
+      var idx = Math.round(xToIdx(x));
+      var val = yToVal(clamp(y, opts.y0, opts.y1));
+      if (lastIdx === null) lastIdx = idx;
+      var lo = Math.min(lastIdx, idx), hi = Math.max(lastIdx, idx);
+      var vLast = samples[lastIdx];
+      for (var j = lo; j <= hi; j++) {
+        var tt = hi === lo ? 1 : (j - lo) / (hi - lo);
+        samples[j] = lerp(vLast, val, tt);
+      }
+      lastIdx = idx;
+      pathEl.setAttribute("d", pathD());
+      if (opts.onChange) opts.onChange();
+    }
+
+    rect.addEventListener("pointerdown", function (e) {
+      drawing = true; lastIdx = null;
+      rect.setPointerCapture(e.pointerId);
+      handlePoint(e.clientX, e.clientY);
+    });
+    rect.addEventListener("pointermove", function (e) {
+      if (!drawing) return;
+      handlePoint(e.clientX, e.clientY);
+    });
+    ["pointerup", "pointercancel", "pointerleave"].forEach(function (ev) {
+      rect.addEventListener(ev, function () { drawing = false; lastIdx = null; });
+    });
+
+    return {
+      samples: samples,
+      pathEl: pathEl,
+      valAt: function (x) {
+        var idx = clamp(Math.round(xToIdx(x)), 0, n - 1);
+        return samples[idx];
+      },
+      reset: function () {
+        for (var i = 0; i < n; i++) samples[i] = opts.init ? opts.init(i / (n - 1)) : 0.5;
+        pathEl.setAttribute("d", pathD());
+        if (opts.onChange) opts.onChange();
+      },
+      redraw: function () { pathEl.setAttribute("d", pathD()); }
+    };
+  }
+
+  /* ================= PANE II: presheaf restriction ================= */
+  (function level1() {
+    var svg = document.getElementById("l1-svg");
+    if (!svg) return;
+    var VIEW_W = 680, VIEW_H = 220;
+    var x0 = 40, x1 = 640, y0 = 40, y1 = 170;
+    var defs = el("defs", {}, svg);
+    var clip = el("clipPath", { id: "l1-clip" }, defs);
+    var clipRect = el("rect", { x: 200, y: 20, width: 200, height: 160 }, clip);
+
+    // rod baseline
+    el("line", { x1: x0, y1: y1, x2: x1, y2: y1, stroke: "#34363f", "stroke-width": 1 }, svg);
+    el("rect", { x: x0, y: y0, width: x1 - x0, height: y1 - y0, fill: "none" }, svg);
+
+    var grey = attachDrawPad({
+      svg: svg, x0: x0, x1: x1, y0: y0, y1: y1, n: 160, viewW: VIEW_W, viewH: VIEW_H,
+      color: "#565a68", strokeWidth: 2.5,
+      init: function (t) { return 0.5 + 0.18 * Math.sin(t * Math.PI * 2.3); },
+      hitRect: el("rect", { x: x0, y: 0, width: x1 - x0, height: VIEW_H, fill: "transparent", style: "cursor:crosshair" }, svg)
+    });
+
+    // sapphire clipped duplicate (restriction)
+    var clippedPath = el("path", {
+      d: "", fill: "none", stroke: "#6f97ea", "stroke-width": 4,
+      "stroke-linecap": "round", "clip-path": "url(#l1-clip)"
+    }, svg);
+    function syncClipped() { clippedPath.setAttribute("d", grey.pathEl.getAttribute("d")); }
+    grey.pathEl.setAttribute("id", "l1-grey-path");
+    var observer = new MutationObserver(syncClipped);
+    observer.observe(grey.pathEl, { attributes: true, attributeFilter: ["d"] });
+    syncClipped();
+
+    // draggable window U handles
+    var uMinX = 220, uMaxX = 420;
+    function pxToVal(px) { return (((px - x0) / (x1 - x0)) * 10).toFixed(2); }
+    function updateClip() {
+      clipRect.setAttribute("x", Math.min(uMinX, uMaxX));
+      clipRect.setAttribute("width", Math.abs(uMaxX - uMinX));
+      var lo = Math.min(uMinX, uMaxX), hi = Math.max(uMinX, uMaxX);
+      handleL.setAttribute("cx", uMinX);
+      handleR.setAttribute("cx", uMaxX);
+      band.setAttribute("x", lo); band.setAttribute("width", hi - lo);
+      document.getElementById("l1-caption").innerHTML =
+        "<span class=\"chip\">U ≈ [" + pxToVal(lo) + ", " + pxToVal(hi) + "]</span> — the sapphire curve is <strong>F(V) restricted to U</strong>: identical to the grey curve, just forgotten outside the window.";
+    }
+
+    var band = el("rect", { x: uMinX, y: y0, width: uMaxX - uMinX, height: y1 - y0, fill: "#e6b558", "fill-opacity": 0.08 }, svg);
+    svg.insertBefore(band, grey.pathEl);
+
+    function makeHandle(cx) {
+      var g = el("g", { style: "cursor:ew-resize", tabindex: 0 }, svg);
+      el("line", { x1: cx, x2: cx, y1: y0 - 6, y2: y1 + 6, stroke: "#e6b558", "stroke-width": 2 }, g);
+      var c = el("circle", { cx: cx, cy: y0 - 6, r: 7, fill: "#e6b558" }, g);
+      return { g: g, setCx: function (v) { g.querySelector("line").setAttribute("x1", v); g.querySelector("line").setAttribute("x2", v); c.setAttribute("cx", v); } };
+    }
+    var hL = makeHandle(uMinX), hR = makeHandle(uMaxX);
+    var handleL = hL.g.querySelector("circle"), handleR = hR.g.querySelector("circle");
+
+    function dragHandle(handleObj, isLeft) {
+      handleObj.g.addEventListener("pointerdown", function (e) {
+        handleObj.g.setPointerCapture(e.pointerId);
+        function move(ev) {
+          var box = svg.getBoundingClientRect();
+          var px = (ev.clientX - box.left) * (VIEW_W / box.width);
+          px = clamp(px, x0, x1);
+          if (isLeft) { uMinX = Math.min(px, uMaxX - 10); } else { uMaxX = Math.max(px, uMinX + 10); }
+          handleObj.setCx(isLeft ? uMinX : uMaxX);
+          updateClip();
+        }
+        function up() {
+          window.removeEventListener("pointermove", move);
+          window.removeEventListener("pointerup", up);
+        }
+        window.addEventListener("pointermove", move);
+        window.addEventListener("pointerup", up);
+      });
+      handleObj.g.addEventListener("keydown", function (e) {
+        var step = 10;
+        if (e.key === "ArrowLeft") { if (isLeft) uMinX = Math.max(x0, uMinX - step); else uMaxX = Math.max(uMinX + 10, uMaxX - step); }
+        else if (e.key === "ArrowRight") { if (isLeft) uMinX = Math.min(uMaxX - 10, uMinX + step); else uMaxX = Math.min(x1, uMaxX + step); }
+        else return;
+        handleObj.setCx(isLeft ? uMinX : uMaxX);
+        updateClip();
+        e.preventDefault();
+      });
+    }
+    dragHandle(hL, true);
+    dragHandle(hR, false);
+    updateClip();
+
+    document.getElementById("l1-clear").addEventListener("click", function () { grey.reset(); syncClipped(); });
+  })();
+
+  /* ================= PANE III: gluing widget ================= */
+  (function level2() {
+    var svg = document.getElementById("l2-svg");
+    if (!svg) return;
+    var VIEW_W = 680, VIEW_H = 230;
+    // domain: U = [0,6] px[40,340], V = [4,10] px [300,640], overlap px[300,340]
+    var y0 = 30, y1 = 160;
+    var uX0 = 40, uX1 = 340;
+    var vX0 = 300, vX1 = 640;
+    var ovX0 = 300, ovX1 = 340;
+
+    el("line", { x1: 40, y1: y1, x2: 640, y2: y1, stroke: "#34363f" }, svg);
+    el("rect", { x: ovX0, y: y0, width: ovX1 - ovX0, height: y1 - y0, fill: "#e6b558", "fill-opacity": 0.13 }, svg);
+    el("text", { x: (ovX0 + ovX1) / 2, y: y0 - 10, "text-anchor": "middle", fill: "#a9a394", "font-family": "JetBrains Mono", "font-size": "11" }, svg).textContent = "overlap";
+    el("text", { x: (uX0 + ovX0) / 2, y: y1 + 22, "text-anchor": "middle", fill: "#a9a394", "font-family": "JetBrains Mono", "font-size": "12" }, svg).textContent = "U";
+    el("text", { x: (ovX1 + vX1) / 2, y: y1 + 22, "text-anchor": "middle", fill: "#a9a394", "font-family": "JetBrains Mono", "font-size": "12" }, svg).textContent = "V";
+
+    var uHit = el("rect", { x: uX0, y: 0, width: uX1 - uX0, height: VIEW_H, fill: "transparent", style: "cursor:crosshair" }, svg);
+    var vHit = el("rect", { x: vX0, y: 0, width: vX1 - vX0, height: VIEW_H, fill: "transparent", style: "cursor:crosshair" }, svg);
+
+    var glued = el("path", { d: "", fill: "none", stroke: "#55c294", "stroke-width": 5, opacity: 0, "stroke-linecap": "round" }, svg);
+    svg.insertBefore(glued, uHit);
+
+    var uPad, vPad;
+    function evaluate() {
+      var maxDiff = 0;
+      for (var i = 0; i <= 10; i++) {
+        var x = ovX0 + (ovX1 - ovX0) * (i / 10);
+        maxDiff = Math.max(maxDiff, Math.abs(uPad.valAt(x) - vPad.valAt(x)));
+      }
+      var cap = document.getElementById("l2-caption");
+      if (maxDiff < 0.05) {
+        glued.setAttribute("opacity", 1);
+        var d = "M " + uX0 + " " + (y0 + (1 - uPad.valAt(uX0)) * (y1 - y0));
+        for (var x2 = uX0; x2 <= ovX0; x2 += 6) d += " L " + x2 + " " + (y0 + (1 - uPad.valAt(x2)) * (y1 - y0));
+        for (var x3 = ovX0; x3 <= ovX1; x3 += 4) {
+          var v = (uPad.valAt(x3) + vPad.valAt(x3)) / 2;
+          d += " L " + x3 + " " + (y0 + (1 - v) * (y1 - y0));
+        }
+        for (var x4 = ovX1; x4 <= vX1; x4 += 6) d += " L " + x4 + " " + (y0 + (1 - vPad.valAt(x4)) * (y1 - y0));
+        glued.setAttribute("d", d);
+        cap.className = "stage__caption ok";
+        cap.innerHTML = "<strong>Compatible.</strong> The two pieces agree on the overlap, so they glue into one section on U ∪ V (emerald curve).";
+      } else {
+        glued.setAttribute("opacity", 0);
+        cap.className = "stage__caption bad";
+        cap.innerHTML = "<strong>Not compatible</strong> — the pieces disagree on the overlap by about " + maxDiff.toFixed(2) + ", so no glued section exists yet.";
+      }
+    }
+
+    uPad = attachDrawPad({
+      svg: svg, x0: uX0, x1: uX1, y0: y0, y1: y1, n: 90, viewW: VIEW_W, viewH: VIEW_H,
+      color: "#6f97ea", init: function (t) { return 0.5 + 0.15 * Math.sin(t * 5); },
+      hitRect: uHit, onChange: evaluate
+    });
+    vPad = attachDrawPad({
+      svg: svg, x0: vX0, x1: vX1, y0: y0, y1: y1, n: 90, viewW: VIEW_W, viewH: VIEW_H,
+      color: "#e6b558", init: function (t) { return 0.35 + 0.15 * Math.cos(t * 4); },
+      hitRect: vHit, onChange: evaluate
+    });
+    evaluate();
+
+    document.getElementById("l2-clear").addEventListener("click", function () { uPad.reset(); vPad.reset(); evaluate(); });
+    document.getElementById("l2-match").addEventListener("click", function () {
+      // copy V's overlap-region values from U so they agree
+      for (var i = 0; i < vPad.samples.length; i++) {
+        var t = i / (vPad.samples.length - 1);
+        var x = vX0 + t * (vX1 - vX0);
+        if (x <= ovX1 + 2) vPad.samples[i] = uPad.valAt(x);
+      }
+      vPad.redraw();
+      evaluate();
+    });
+  })();
+
+  /* ================= PANE III (b): constant presheaf counterexample ================= */
+  (function level2b() {
+    var svg = document.getElementById("l2b-svg");
+    if (!svg) return;
+    var y0 = 25, y1 = 110, mid = (y0 + y1) / 2;
+    var uX0 = 40, uX1 = 280;
+    var vX0 = 400, vX1 = 640;
+    el("line", { x1: 40, y1: mid, x2: uX1, y2: mid, stroke: "#565a68", "stroke-width": 1, "stroke-dasharray": "2 4" }, svg);
+    el("line", { x1: vX0, y1: mid, x2: 640, y2: mid, stroke: "#565a68", "stroke-width": 1, "stroke-dasharray": "2 4" }, svg);
+    el("text", { x: (uX0 + uX1) / 2, y: y1 + 24, "text-anchor": "middle", fill: "#a9a394", "font-family": "JetBrains Mono", "font-size": "12" }, svg).textContent = "U";
+    el("text", { x: (vX0 + vX1) / 2, y: y1 + 24, "text-anchor": "middle", fill: "#a9a394", "font-family": "JetBrains Mono", "font-size": "12" }, svg).textContent = "V";
+    el("text", { x: (uX1 + vX0) / 2, y: y1 + 24, "text-anchor": "middle", fill: "#726d61", "font-family": "JetBrains Mono", "font-size": "11" }, svg).textContent = "(no overlap)";
+
+    var uLine = el("line", { x1: uX0, x2: uX1, y1: mid, y2: mid, stroke: "#6f97ea", "stroke-width": 4 }, svg);
+    var vLine = el("line", { x1: vX0, x2: vX1, y1: mid, y2: mid, stroke: "#e6b558", "stroke-width": 4 }, svg);
+    var gluedLine = el("line", { x1: uX0, x2: vX1, y1: mid, y2: mid, stroke: "#e15c76", "stroke-width": 4, opacity: 0 }, svg);
+
+    var c1Input = document.getElementById("l2b-c1"), c2Input = document.getElementById("l2b-c2");
+    var c1v = document.getElementById("l2b-c1v"), c2v = document.getElementById("l2b-c2v");
+
+    function yFor(c) { return mid - c * 12; }
+
+    function update() {
+      var c1 = parseInt(c1Input.value, 10), c2 = parseInt(c2Input.value, 10);
+      c1v.textContent = c1; c2v.textContent = c2;
+      uLine.setAttribute("y1", yFor(c1)); uLine.setAttribute("y2", yFor(c1));
+      vLine.setAttribute("y1", yFor(c2)); vLine.setAttribute("y2", yFor(c2));
+      var cap = document.getElementById("l2b-caption");
+      if (c1 === c2) {
+        gluedLine.setAttribute("opacity", 1);
+        gluedLine.setAttribute("y1", yFor(c1)); gluedLine.setAttribute("y2", yFor(c1));
+        cap.className = "stage__caption ok";
+        cap.innerHTML = "<strong>c₁ = c₂</strong>, so \"the constant " + c1 + "\" glues U and V just fine — but only by coincidence.";
+      } else {
+        gluedLine.setAttribute("opacity", 0);
+        cap.className = "stage__caption bad";
+        cap.innerHTML = "<strong>No single constant restricts to both.</strong> \"Locally constant with one fixed value per piece\" fails the gluing axiom — even though there's no overlap to disagree on. (Compare: the sheaf of <em>all</em> continuous functions glues these two flat pieces without any trouble.)";
+      }
+    }
+    c1Input.addEventListener("input", update);
+    c2Input.addEventListener("input", update);
+    update();
+  })();
+
+  /* ================= PANE IV: sieve builder ================= */
+  (function level3() {
+    var svg = document.getElementById("l3-svg");
+    if (!svg) return;
+    var defs = el("defs", {}, svg);
+    var arrAmb = makeArrowMarker(svg, "l3arrAmb", "#e6b558");
+    var arrDim = makeArrowMarker(svg, "l3arrDim", "#565a68");
+    var arrFaint = makeArrowMarker(svg, "l3arrFaint", "#3a3c46");
+
+    var X = { x: 540, y: 130 };
+    var nodes = {
+      A: { x: 260, y: 40, label: "A" },
+      B: { x: 260, y: 130, label: "B" },
+      C: { x: 260, y: 220, label: "E" },
+      D: { x: 340, y: 260, label: "D" },
+      A2: { x: 80, y: 40, label: "A₂" }
+    };
+    el("circle", { cx: X.x, cy: X.y, r: 28, fill: "#1b1c25", stroke: "#e6b558", "stroke-width": 2 }, svg);
+    el("text", { x: X.x, y: X.y + 5, "text-anchor": "middle", fill: "#ece7da", "font-family": "JetBrains Mono", "font-size": "14" }, svg).textContent = "X";
+
+    var baseArrows = [
+      { id: "f", from: "A", label: "f" },
+      { id: "g", from: "B", label: "g" },
+      { id: "h", from: "C", label: "h" },
+      { id: "k", from: "D", label: "k" }
+    ];
+    var selected = {};
+
+    Object.keys(nodes).forEach(function (key) {
+      if (key === "A2") return;
+      var n = nodes[key];
+      el("circle", { cx: n.x, cy: n.y, r: 22, fill: "#15161d", stroke: "#565a68", "stroke-width": 1.5 }, svg);
+      el("text", { x: n.x, y: n.y + 5, "text-anchor": "middle", fill: "#ece7da", "font-family": "JetBrains Mono", "font-size": "13" }, svg).textContent = n.label;
+    });
+    var a2n = nodes.A2;
+    el("circle", { cx: a2n.x, cy: a2n.y, r: 18, fill: "#15161d", stroke: "#565a68", "stroke-width": 1.5 }, svg);
+    el("text", { x: a2n.x, y: a2n.y + 5, "text-anchor": "middle", fill: "#a9a394", "font-family": "JetBrains Mono", "font-size": "11" }, svg).textContent = "A₂";
+
+    var lineEls = {};
+    baseArrows.forEach(function (a) {
+      var from = nodes[a.from];
+      var g = el("g", { style: "cursor:pointer" }, svg);
+      var hit = el("line", { x1: from.x + 24, y1: from.y, x2: X.x - 30, y2: X.y, stroke: "transparent", "stroke-width": 20 }, g);
+      var line = el("line", { x1: from.x + 24, y1: from.y, x2: X.x - 30, y2: X.y, stroke: "#565a68", "stroke-width": 2.4, "marker-end": arrDim }, g);
+      var lbl = el("text", {
+        x: (from.x + X.x) / 2, y: (from.y + X.y) / 2 - 8, "text-anchor": "middle",
+        fill: "#a9a394", "font-family": "JetBrains Mono", "font-size": "12"
+      }, g);
+      lbl.textContent = a.label;
+      lineEls[a.id] = line;
+      g.addEventListener("click", function () { toggle(a.id); });
+    });
+
+    // composite arrow m: A2 -> A -> X (auto included when f is selected)
+    var mLine = el("line", { x1: a2n.x + 20, y1: a2n.y, x2: nodes.A.x - 24, y2: nodes.A.y, stroke: "#3a3c46", "stroke-width": 2, "marker-end": arrFaint }, svg);
+    el("text", { x: (a2n.x + nodes.A.x) / 2, y: a2n.y - 10, "text-anchor": "middle", fill: "#726d61", "font-family": "JetBrains Mono", "font-size": "11" }, svg).textContent = "m";
+    var compositePath = el("path", {
+      d: "M " + (a2n.x + 10) + " " + (a2n.y + 14) + " Q " + (nodes.A.x - 40) + " " + (X.y - 20) + " " + (X.x - 34) + " " + (X.y - 10),
+      fill: "none", stroke: "#3a3c46", "stroke-width": 2, "stroke-dasharray": "3 5", "marker-end": arrFaint, opacity: 0.5
+    }, svg);
+    var compositeLabel = el("text", { x: 170, y: 165, fill: "#726d61", "font-family": "JetBrains Mono", "font-size": "11" }, svg);
+    compositeLabel.textContent = "f∘m";
+
+    var VALID_GENERATORS = [["f", "g"], ["h", "k"]];
+
+    function currentSelectedSet() { return Object.keys(selected).filter(function (k) { return selected[k]; }); }
+
+    function checkCovers(set) {
+      return VALID_GENERATORS.some(function (gen) { return gen.every(function (id) { return set.indexOf(id) !== -1; }); });
+    }
+
+    function toggle(id) {
+      selected[id] = !selected[id];
+      var set = currentSelectedSet();
+      baseArrows.forEach(function (a) {
+        var on = !!selected[a.id];
+        lineEls[a.id].setAttribute("stroke", on ? "#e6b558" : "#565a68");
+        lineEls[a.id].setAttribute("marker-end", on ? arrAmb : arrDim);
+        lineEls[a.id].setAttribute("stroke-width", on ? 3.2 : 2.4);
+      });
+      var fOn = !!selected.f;
+      compositePath.setAttribute("opacity", fOn ? 1 : 0.35);
+      compositePath.setAttribute("stroke", fOn ? "#e6b558" : "#3a3c46");
+      compositePath.setAttribute("marker-end", fOn ? arrAmb : arrFaint);
+      compositeLabel.setAttribute("fill", fOn ? "#e6b558" : "#726d61");
+
+      var cap = document.getElementById("l3-caption");
+      if (set.length === 0) {
+        cap.className = "stage__caption";
+        cap.textContent = "No arrows selected yet.";
+        return;
+      }
+      var covers = checkCovers(set);
+      cap.className = "stage__caption " + (covers ? "ok" : "bad");
+      var setLabel = "{" + set.join(", ") + (fOn ? ", f∘m" : "") + "}";
+      cap.innerHTML = covers
+        ? "<strong>This is a covering sieve.</strong> " + setLabel + " contains a declared generating cover, and closure under precomposition gives you f∘m for free."
+        : "<strong>Not (yet) a covering sieve.</strong> " + setLabel + " doesn't contain either declared generator, {f, g} or {h, k}.";
+    }
+
+    document.getElementById("l3-reset").addEventListener("click", function () {
+      selected = {};
+      baseArrows.forEach(function (a) {
+        lineEls[a.id].setAttribute("stroke", "#565a68");
+        lineEls[a.id].setAttribute("marker-end", arrDim);
+        lineEls[a.id].setAttribute("stroke-width", 2.4);
+      });
+      compositePath.setAttribute("opacity", 0.35);
+      compositePath.setAttribute("stroke", "#3a3c46");
+      compositePath.setAttribute("marker-end", arrFaint);
+      compositeLabel.setAttribute("fill", "#726d61");
+      var cap = document.getElementById("l3-caption");
+      cap.className = "stage__caption";
+      cap.textContent = "No arrows selected yet.";
+    });
+  })();
+
+  /* ================= PANE V: subobject classifier ================= */
+  (function level4() {
+    var svg = document.getElementById("l4-svg");
+    if (!svg) return;
+    var VIEW_W = 680, VIEW_H = 190;
+    var barY = 70, barH = 40;
+    var x0 = 60, x1 = 620;
+    var boundaryX = 380;
+
+    el("text", { x: x0, y: barY - 16, fill: "#a9a394", "font-family": "JetBrains Mono", "font-size": "12" }, svg).textContent = "U";
+    var falseRect = el("rect", { x: x0, y: barY, width: boundaryX - x0, height: barH, fill: "#34363f" }, svg);
+    var trueRect = el("rect", { x: boundaryX, y: barY, width: x1 - boundaryX, height: barH, fill: "#a3283f", "fill-opacity": 0.65 }, svg);
+    el("rect", { x: x0, y: barY, width: x1 - x0, height: barH, fill: "none", stroke: "#565a68" }, svg);
+    el("text", { x: (x0 + boundaryX) / 2, y: barY + barH + 22, "text-anchor": "middle", fill: "#726d61", "font-family": "JetBrains Mono", "font-size": "12" }, svg).textContent = "false";
+    el("text", { x: (boundaryX + x1) / 2, y: barY + barH + 22, "text-anchor": "middle", fill: "#e15c76", "font-family": "JetBrains Mono", "font-size": "12" }, svg).textContent = "true  (V)";
+
+    var handle = el("g", { style: "cursor:ew-resize", tabindex: 0 }, svg);
+    el("line", { x1: boundaryX, x2: boundaryX, y1: barY - 10, y2: barY + barH + 10, stroke: "#e6b558", "stroke-width": 2 }, handle);
+    var handleDot = el("circle", { cx: boundaryX, cy: barY - 10, r: 7, fill: "#e6b558" }, handle);
+
+    var pointMark = el("circle", { cx: boundaryX, cy: barY + barH / 2, r: 6, fill: "#0d0e13", stroke: "#e6b558", "stroke-width": 2 }, svg);
+    var pointLabel = el("text", { x: boundaryX, y: barY - 22, "text-anchor": "middle", fill: "#e6b558", "font-family": "JetBrains Mono", "font-size": "11" }, svg);
+    pointLabel.textContent = "p";
+
+    function update() {
+      falseRect.setAttribute("width", boundaryX - x0);
+      trueRect.setAttribute("x", boundaryX);
+      trueRect.setAttribute("width", x1 - boundaryX);
+      handle.querySelector("line").setAttribute("x1", boundaryX);
+      handle.querySelector("line").setAttribute("x2", boundaryX);
+      handleDot.setAttribute("cx", boundaryX);
+      pointMark.setAttribute("cx", boundaryX);
+      pointLabel.setAttribute("x", boundaryX);
+      var cap = document.getElementById("l4-caption");
+      cap.innerHTML = "The point <strong class=\"mono\">p</strong> sits exactly on the boundary of <span class=\"chip\">V</span>. " +
+        "It has no open neighbourhood entirely inside <span class=\"chip\">V</span>, and none entirely outside it — so <span class=\"chip\">χᵥ(p)</span> is neither simply true nor simply false. Drag the boundary; the point rides along with it.";
+    }
+
+    handle.addEventListener("pointerdown", function (e) {
+      handle.setPointerCapture(e.pointerId);
+      function move(ev) {
+        var box = svg.getBoundingClientRect();
+        var px = (ev.clientX - box.left) * (VIEW_W / box.width);
+        boundaryX = clamp(px, x0 + 20, x1 - 20);
+        update();
+      }
+      function up() { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); }
+      window.addEventListener("pointermove", move);
+      window.addEventListener("pointerup", up);
+    });
+    handle.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowLeft") boundaryX = clamp(boundaryX - 10, x0 + 20, x1 - 20);
+      else if (e.key === "ArrowRight") boundaryX = clamp(boundaryX + 10, x0 + 20, x1 - 20);
+      else return;
+      update(); e.preventDefault();
+    });
+    update();
+  })();
+
+  /* ================= PANE VI: gallery ================= */
+  (function gallery() {
+    var host = document.getElementById("gallery");
+    if (!host) return;
+    var items = [
+      {
+        name: "Sh(pt)", accent: "#a9a394",
+        title: "The one-point space",
+        text: "The only cover of the point is the point itself. A sheaf is just its set of global sections — Sh(pt) ≅ Set."
+      },
+      {
+        name: "PSh(C)", accent: "#6f97ea",
+        title: "The indiscreet topology",
+        text: "Declare that only isomorphisms cover. The sheaf condition becomes vacuous, so every presheaf qualifies — presheaves themselves form a topos."
+      },
+      {
+        name: "Sh(X)", accent: "#e15c76",
+        title: "Where it all began",
+        text: "Opens of a space X, covers = open covers. Sections are continuous data agreeing on overlaps — the founding example."
+      },
+      {
+        name: "BG", accent: "#55c294",
+        title: "Symmetry as a site",
+        text: "One object, arrows = elements of a group G. Only the maximal sieve covers, so sheaves here are exactly G-sets."
+      },
+      {
+        name: "Xét", accent: "#e6b558",
+        title: "Étale topos",
+        text: "Objects are étale maps into a scheme; covers are jointly-surjective families of them. Sheaves here see arithmetic invariants that ordinary open covers miss entirely."
+      }
+    ];
+    items.forEach(function (it) {
+      var card = document.createElement("div");
+      card.className = "card";
+      card.style.setProperty("--card-accent", it.accent);
+      var svgMarkup = '<svg class="card__glyph" viewBox="0 0 40 40"><circle cx="20" cy="20" r="17" fill="none" stroke="' + it.accent + '" stroke-width="2"/><circle cx="20" cy="20" r="6" fill="' + it.accent + '" fill-opacity="0.7"/></svg>';
+      card.innerHTML = svgMarkup +
+        '<span class="mono tag">' + it.name + '</span>' +
+        "<h3>" + it.title + "</h3>" +
+        "<p>" + it.text + "</p>";
+      host.appendChild(card);
+    });
+  })();
+
+  /* ================= nav rail + scroll progress ================= */
+  (function nav() {
+    var sections = [
+      { id: "pane-hero", label: "start" },
+      { id: "pane-0", label: "I · category" },
+      { id: "pane-1", label: "II · presheaf" },
+      { id: "pane-2", label: "III · sheaf" },
+      { id: "pane-3", label: "IV · site" },
+      { id: "pane-4", label: "V · topos" },
+      { id: "pane-5", label: "VI · gallery" }
+    ];
+    var rail = document.getElementById("rail");
+    var dots = sections.map(function (s) {
+      var btn = document.createElement("button");
+      btn.className = "rail__dot";
+      btn.setAttribute("aria-label", s.label);
+      var lbl = document.createElement("span");
+      lbl.className = "rail__label";
+      lbl.textContent = s.label;
+      btn.appendChild(lbl);
+      btn.addEventListener("click", function () {
+        var target = document.getElementById(s.id);
+        if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+      rail.appendChild(btn);
+      return btn;
+    });
+
+    var els = sections.map(function (s) { return document.getElementById(s.id); }).filter(Boolean);
+    if ("IntersectionObserver" in window) {
+      var io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          var idx = els.indexOf(entry.target);
+          if (idx === -1) return;
+          if (entry.isIntersecting) {
+            dots.forEach(function (d) { d.classList.remove("is-active"); });
+            dots[idx].classList.add("is-active");
+          }
+        });
+      }, { threshold: 0.4 });
+      els.forEach(function (e) { io.observe(e); });
+    }
+
+    var fill = document.getElementById("topbarFill");
+    if (fill) {
+      window.addEventListener("scroll", function () {
+        var max = document.documentElement.scrollHeight - window.innerHeight;
+        var pct = max > 0 ? (window.scrollY / max) * 100 : 0;
+        fill.style.width = pct + "%";
+      }, { passive: true });
+    }
+  })();
+})();
+</script>
